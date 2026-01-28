@@ -94,14 +94,3 @@ Para probar el servicio gRPC:
 3. Conecta a `0.0.0.0:5100`.
 4. Invoca el método `FindAll` o `CreateProduct`.
 
-## Desarrollo y Extensión
-
-Si deseas agregar una nueva librería compartida:
-```bash
-nest g library mi-libreria
-```
-
-Si deseas agregar una nueva aplicación:
-```bash
-nest g app mi-app
-```
