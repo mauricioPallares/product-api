@@ -1,14 +1,25 @@
-# Product API
+# Product API Monorepo
 
-Este es un API RESTful construido con [NestJS](https://nestjs.com/) para la gestión de productos. Proporciona endpoints para crear, leer, actualizar y eliminar (CRUD) productos en una base de datos PostgreSQL.
+Este proyecto es un monorepo construido con [NestJS](https://nestjs.com/) que demuestra la implementación de arquitecturas orientadas a servicios utilizando **GraphQL** y **gRPC**. Ambos servicios comparten lógica de negocio y acceso a datos a través de una librería compartida.
+
+## Estructura del Proyecto
+
+El repositorio está organizado utilizando los espacios de trabajo (workspaces) de NestJS:
+
+- **apps/**: Contiene las aplicaciones ejecutables.
+  - `graphql-service`: API Pública que expone un esquema GraphQL para clientes (Web/Mobile).
+  - `grpc-service`: Microservicio optimizado para comunicación de alto rendimiento interna usando gRPC (Protocol Buffers).
+- **libs/**: Contiene librerías compartidas.
+  - `database`: Módulo centralizado que gestiona la conexión a la base de datos (SQLite/TypeORM) y las entidades (como `Producto`).
 
 ## Requisitos Previos
 
-Antes de comenzar, asegúrate de tener instalado:
+Asegúrate de tener instalado:
 
-- [Node.js](https://nodejs.org/) (versión 16 o superior recomendada)
-- [npm](https://www.npmjs.com/) (normalmente viene con Node.js)
-- [PostgreSQL](https://www.postgresql.org/) (una instancia local o remota)
+- [Node.js](https://nodejs.org/) (versión 16 o superior)
+- [npm](https://www.npmjs.com/)
+
+**Nota:** Este proyecto utiliza SQLite por defecto para facilitar el desarrollo, por lo que no requieres instalar un motor de base de datos externo inicialmente.
 
 ## Instalación
 
@@ -18,72 +29,79 @@ Antes de comenzar, asegúrate de tener instalado:
     cd product-api
     ```
 
-2.  Instala las dependencias:
+2.  Instala las dependencias del monorepo:
     ```bash
     npm install
     ```
 
 ## Configuración
 
-La aplicación utiliza variables de entorno para la configuración de la base de datos. Debes crear un archivo `.env.development` en la raíz del proyecto.
+El proyecto utiliza variables de entorno. Puedes crear un archivo `.env` o `.env.development` en la raíz del proyecto si deseas sobrescribir las configuraciones predeterminadas.
 
-Puedes usar el archivo de ejemplo proporcionado como base:
-
-```bash
-cp .env.example .env.development
-```
-
-Edita `.env.development` con las credenciales de tu base de datos:
-
-| Variable      | Descripción                                      | Valor por defecto |
-| :------------ | :----------------------------------------------- | :---------------- |
-| `DB_HOST`     | Host de la base de datos                         | `localhost`       |
-| `DB_PORT`     | Puerto de la base de datos                       | `5432`            |
-| `DB_USERNAME` | Usuario de la base de datos                      | `postgres`        |
-| `DB_PASSWORD` | Contraseña del usuario                           | `secret`          |
-| `DB_NAME`     | Nombre de la base de datos                       | `productos_db`    |
-| `DB_SSL`      | Habilitar conexión SSL (útil para producción/AWS)| `false`           |
-
-**Nota:** La aplicación intentará crear la base de datos si no existe al iniciar.
+El módulo de base de datos (`libs/database`) está configurado para usar SQLite por defecto, creando un archivo `data/poli.sqlite` automáticamente.
 
 ## Ejecución
 
-Para iniciar la aplicación en modo desarrollo (con recarga automática):
+Puedes ejecutar cada servicio de manera independiente desde la raíz del monorepo:
 
+### 1. Iniciar el Servicio GraphQL
 ```bash
-npm run start:dev
+npm run start:dev graphql-service
 ```
+- **URL**: `http://localhost:3000/graphql`
+- **Playground**: Disponible en la misma URL para probar queries y mutaciones interactivamente.
 
-La aplicación estará disponible en `http://localhost:3000`.
+### 2. Iniciar el Servicio gRPC
+```bash
+npm run start:dev grpc-service
+```
+- **URL**: `0.0.0.0:5100`
+- Este servicio espera conexiones gRPC. Puedes usar herramientas como [Postman](https://www.postman.com/) (con soporte gRPC) o [BloomRPC](https://github.com/bloomrpc/bloomrpc) para probarlo. Necesitarás cargar el archivo `apps/grpc-service/src/product/product.proto`.
 
-## Documentación del API
+## Uso y Pruebas
 
-La API expone el recurso `producto`.
+### GraphQL (Playground)
+Abre tu navegador en `http://localhost:3000/graphql` y prueba la siguiente query:
 
-### Endpoints
-
-| Método | Ruta | Descripción | Cuerpo (JSON) |
-| :--- | :--- | :--- | :--- |
-| **POST** | `/producto` | Crear un nuevo producto | `{ "nombre": "...", "precio": 100, ... }` |
-| **GET** | `/producto` | Obtener todos los productos | N/A |
-| **GET** | `/producto/:id` | Obtener un producto por ID | N/A |
-| **PATCH** | `/producto/:id` | Actualizar un producto | `{ "precio": 150 }` (parcial) |
-| **DELETE** | `/producto/:id` | Eliminar un producto | N/A |
-
-### Ejemplo de Objeto Producto
-
-```json
-{
-  "id": 1,
-  "nombre": "Laptop Gamer",
-  "descripcion": "Laptop de alto rendimiento",
-  "precio": 1500.00,
-  "stock": 10
+```graphql
+query {
+  productos {
+    id
+    nombre
+    precio
+  }
 }
 ```
 
-## Estructura del Proyecto
+O crea un producto:
+```graphql
+mutation {
+  createProducto(createProductoInput: {
+    nombre: "Nuevo Producto",
+    descripcion: "Descripción demo",
+    precio: 100.50
+  }) {
+    id
+    nombre
+  }
+}
+```
 
-- `src/app.module.ts`: Módulo principal y configuración de TypeORM.
-- `src/producto/`: Módulo, controlador y servicio para la lógica de productos.
-- `src/db-setup.ts`: Script de utilidad para la creación inicial de la BD.
+### gRPC
+Para probar el servicio gRPC:
+1. Abre Postman o tu cliente gRPC favorito.
+2. Importa la definición del servicio desde: `apps/grpc-service/src/product/product.proto`.
+3. Conecta a `0.0.0.0:5100`.
+4. Invoca el método `FindAll` o `CreateProduct`.
+
+## Desarrollo y Extensión
+
+Si deseas agregar una nueva librería compartida:
+```bash
+nest g library mi-libreria
+```
+
+Si deseas agregar una nueva aplicación:
+```bash
+nest g app mi-app
+```
